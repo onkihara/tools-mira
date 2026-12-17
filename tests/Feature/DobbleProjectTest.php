@@ -167,6 +167,78 @@ test('a card can be randomized again using the configured symbol size limits', f
         fn (array $placement): bool => $placement['scale'] !== $initialPlacements[$placement['symbol_id']]['scale'],
     );
     expect($resizedSymbols)->not->toBeEmpty();
+
+    $reloaded = $this->get(route('dobble.index'))->viewData('cards')[0]['symbols'];
+    expect(array_column($reloaded, 'placement', 'id'))->toEqual($placementsBySymbol);
+});
+
+test('a manually arranged card is restored in the preview and print view', function () {
+    Storage::fake('local');
+    $this->get(route('dobble.index'));
+    $this->post(route('dobble.configuration'), [
+        'order' => 2,
+        'card_count' => 2,
+        'radius_mm' => 35,
+        'background_mode' => 'color',
+        'background_color' => '#fffefa',
+    ])->assertRedirect();
+    $cards = $this->get(route('dobble.index'))->viewData('cards');
+    $secondCard = $cards[1];
+    $placements = array_map(fn (array $symbol): array => [
+        'symbol_id' => $symbol['id'],
+        'left' => 25,
+        'top' => 75,
+        'scale' => 1.25,
+    ], $cards[0]['symbols']);
+
+    $this->postJson(route('dobble.cards.layout', ['card' => 1]), ['placements' => $placements])
+        ->assertOk()->assertJsonCount(3, 'placements');
+
+    $reloaded = $this->get(route('dobble.index'))->viewData('cards');
+    expect($reloaded[0]['symbols'][0]['placement']['left'])->toBe(25.0)
+        ->and($reloaded[0]['symbols'][0]['placement']['top'])->toBe(75.0)
+        ->and($reloaded[0]['symbols'][0]['placement']['scale'])->toBe(1.25)
+        ->and($reloaded[0]['symbols'][0]['placement']['rotation'])->toBe($cards[0]['symbols'][0]['placement']['rotation'])
+        ->and($reloaded[1])->toEqual($secondCard);
+
+    foreach ($this->get(route('dobble.index'))->viewData('deck')['symbols'] as $symbolId) {
+        $this->post(route('dobble.symbols.upload', ['symbol' => $symbolId]), [
+            'name' => "Symbol {$symbolId}",
+            'image' => UploadedFile::fake()->image("symbol-{$symbolId}.png", 128, 128),
+        ])->assertRedirect();
+    }
+
+    $this->get(route('dobble.print'))->assertOk()
+        ->assertSee('--symbol-left: 25%; --symbol-top: 75%', false)
+        ->assertSee('--symbol-scale: 1.25', false);
+});
+
+test('invalid manual card layouts do not replace the saved layout', function () {
+    $cards = $this->get(route('dobble.index'))->viewData('cards');
+    $placements = array_map(fn (array $symbol): array => [
+        'symbol_id' => $symbol['id'],
+        'left' => 50,
+        'top' => 50,
+        'scale' => 1,
+    ], $cards[0]['symbols']);
+    $placements[1]['symbol_id'] = $placements[0]['symbol_id'];
+    $placements[0]['left'] = 101;
+    $placements[0]['scale'] = 3.01;
+
+    $this->postJson(route('dobble.cards.layout', ['card' => 1]), ['placements' => $placements])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['placements.1.symbol_id', 'placements.0.left', 'placements.0.scale']);
+    $this->postJson(route('dobble.cards.layout', ['card' => 999]), ['placements' => $placements])
+        ->assertNotFound();
+    $placements[1]['symbol_id'] = 999;
+    $this->postJson(route('dobble.cards.layout', ['card' => 1]), ['placements' => $placements])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('placements.1.symbol_id');
+    array_pop($placements);
+    $this->postJson(route('dobble.cards.layout', ['card' => 1]), ['placements' => $placements])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('placements');
+    expect($this->get(route('dobble.index'))->viewData('cards')[0])->toEqual($cards[0]);
 });
 
 test('the card background can be configured as a color', function () {

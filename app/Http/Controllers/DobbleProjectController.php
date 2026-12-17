@@ -122,6 +122,7 @@ class DobbleProjectController extends Controller
         $project['symbol_size_min'] = $symbolSizeMin;
         $project['symbol_size_max'] = $symbolSizeMax;
         $project['layout_seed'] = random_int(0, 2_147_483_647);
+        unset($project['card_layouts']);
         $project['card_background'] = [
             'mode' => $validated['background_mode'],
             'color' => $validated['background_color'],
@@ -165,6 +166,44 @@ class DobbleProjectController extends Controller
                 'errors' => ['layout' => [__('dobble.errors.randomize')]],
             ], 422);
         }
+
+        $project = $data['project'];
+        $project['card_layouts'][$cardId] = $placements;
+        $request->session()->put(self::SESSION_KEY, $project);
+
+        return response()->json(['placements' => $placements]);
+    }
+
+    public function updateCardLayout(Request $request, string $card): JsonResponse
+    {
+        $data = $this->editorData($request);
+        $cardId = (int) $card;
+        $cardData = collect($data['cards'])->firstWhere('id', $cardId);
+        abort_unless(is_array($cardData), 404);
+        $symbols = array_column($cardData['symbols'], 'id');
+        $minimumScale = (int) config('dobble.symbol_scale.minimum') / 100;
+        $maximumScale = (int) config('dobble.symbol_scale.maximum') / 100;
+
+        $validated = $request->validate([
+            'placements' => ['required', 'array', 'size:'.count($symbols)],
+            'placements.*' => ['required', 'array:symbol_id,left,top,scale'],
+            'placements.*.symbol_id' => ['required', 'integer', 'distinct', Rule::in($symbols)],
+            'placements.*.left' => ['required', 'numeric', 'between:0,100'],
+            'placements.*.top' => ['required', 'numeric', 'between:0,100'],
+            'placements.*.scale' => ['required', 'numeric', "between:{$minimumScale},{$maximumScale}"],
+        ]);
+
+        $existing = array_column(array_column($cardData['symbols'], 'placement'), null, 'symbol_id');
+        $placements = array_map(fn (array $placement): array => [
+            ...$existing[(int) $placement['symbol_id']],
+            'left' => (float) $placement['left'],
+            'top' => (float) $placement['top'],
+            'scale' => (float) $placement['scale'],
+        ], $validated['placements']);
+
+        $project = $data['project'];
+        $project['card_layouts'][$cardId] = $placements;
+        $request->session()->put(self::SESSION_KEY, $project);
 
         return response()->json(['placements' => $placements]);
     }
@@ -375,7 +414,7 @@ class DobbleProjectController extends Controller
 
     /**
      * @return array{
-     *     project: array{order: int, card_count: int, radius_mm: int, symbol_size_min: int, symbol_size_max: int, layout_seed: int, symbols: array<string, array{name: string, path: string, width: int, height: int}>, card_background: array{mode: string, color: string, path: ?string}},
+     *     project: array{order: int, card_count: int, radius_mm: int, symbol_size_min: int, symbol_size_max: int, layout_seed: int, card_layouts?: array<int, list<array{symbol_id: int, left: float, top: float, size: float, rotation: int, scale: float}>>, symbols: array<string, array{name: string, path: string, width: int, height: int}>, card_background: array{mode: string, color: string, path: ?string}},
      *     cardBackground: array{mode: string, color: string, imageUrl: ?string},
      *     deck: array{cards: list<array{id: int, symbols: list<int>}>, symbols: list<int>, total_cards: int, symbols_per_card: int},
      *     symbols: list<array{id: int, name: string, imageUrl: ?string, qualityWarnings: list<string>}>,
@@ -497,6 +536,7 @@ class DobbleProjectController extends Controller
                 $placements = $this->arranger->arrange($card['symbols'], $seed);
             }
 
+            $placements = $project['card_layouts'][$card['id']] ?? $placements;
             $placementsBySymbol = array_column($placements, null, 'symbol_id');
 
             $cards[] = [

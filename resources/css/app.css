@@ -37,6 +37,18 @@
     transform: translate(-50%, -50%) rotate(var(--symbol-rotation)) scale(var(--preview-image-scale, var(--symbol-scale, 1)));
 }
 
+.dobble-card-preview[data-manual="true"] .dobble-preview-symbol {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.dobble-card-preview[data-manual="true"] .dobble-preview-symbol:focus-visible,
+.dobble-card-preview[data-manual="true"] .dobble-preview-symbol[data-selected="true"] {
+    outline: 2px solid #21665e;
+    outline-offset: 3px;
+}
+
 .print-card-symbol {
     transform: translate(-50%, -50%) rotate(var(--symbol-rotation)) scale(var(--symbol-scale, 1));
 }

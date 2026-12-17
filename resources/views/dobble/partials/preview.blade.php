@@ -30,6 +30,7 @@
                     aria-label="{{ __('dobble.client.preview.card_aria', ['number' => $card['id']]) }}"
                     data-card-preview
                     data-randomize-url="{{ route('dobble.cards.randomize', ['card' => $card['id']]) }}"
+                    data-layout-url="{{ route('dobble.cards.layout', ['card' => $card['id']]) }}"
                     style="background-color: {{ $cardBackground['color'] }}"
                 >
                     <img
@@ -62,6 +63,17 @@
                     @endforeach
                 </div>
                 <p class="mt-3 text-center text-sm font-semibold text-slate-700">{{ __('dobble.client.preview.card', ['number' => $card['id']]) }}</p>
+                <label class="mt-2 flex items-center justify-center gap-2 text-sm text-slate-700">
+                    <input type="checkbox" data-manual-layout class="accent-[#21665e]">
+                    {{ __('dobble.client.preview.manual') }}
+                </label>
+                <div data-manual-controls hidden class="mt-3 space-y-2 text-sm text-slate-700">
+                    <p>{{ __('dobble.client.preview.manual_help') }}</p>
+                    <label class="block">
+                        <span data-scale-label>{{ __('dobble.client.preview.select_symbol') }}</span>
+                        <input type="range" data-symbol-scale min="{{ config('dobble.symbol_scale.minimum') }}" max="{{ config('dobble.symbol_scale.maximum') }}" step="1" disabled class="mt-1 w-full accent-[#21665e]">
+                    </label>
+                </div>
                 <p data-card-layout-status role="status" class="mt-1 text-center text-xs text-slate-500" aria-live="polite"></p>
             </article>
         @endforeach
