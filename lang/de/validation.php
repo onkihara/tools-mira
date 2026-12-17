@@ -28,6 +28,7 @@ return [
         'name' => 'Symbolname',
         'order' => 'Symbole pro Karte',
         'radius_mm' => 'Kartenradius',
+        'symbol_crop' => 'Beschneidung der Symbolbilder',
         'symbol_size_max' => 'obere Symbolgrößengrenze',
         'symbol_size_min' => 'untere Symbolgrößengrenze',
         'target_symbol' => 'Zielsymbol',

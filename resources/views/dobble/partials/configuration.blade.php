@@ -75,6 +75,18 @@
             </p>
         </fieldset>
 
+        <label class="block text-sm font-medium text-slate-800" for="symbol_crop">
+            {{ __('dobble.client.configuration.symbol_crop') }}
+            <select id="symbol_crop" name="symbol_crop" data-symbol-crop-select class="mt-2 block w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-base shadow-sm focus:border-[#287c72] focus:outline-none focus:ring-2 focus:ring-[#287c72]/20">
+                @foreach (['original', 'circle', 'rounded', 'rounded_more'] as $crop)
+                    <option value="{{ $crop }}" @selected(old('symbol_crop', $project['symbol_crop'] ?? 'original') === $crop)>
+                        {{ __("dobble.client.configuration.crop_{$crop}") }}
+                    </option>
+                @endforeach
+            </select>
+            <span class="mt-1 block text-xs font-normal text-slate-500">{{ __('dobble.client.configuration.crop_help') }}</span>
+        </label>
+
         <fieldset class="space-y-3 md:col-span-3">
             <legend class="text-sm font-semibold text-slate-800">{{ __('dobble.client.configuration.background') }}</legend>
             <div class="grid gap-4 sm:grid-cols-2">

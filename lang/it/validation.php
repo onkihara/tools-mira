@@ -28,6 +28,7 @@ return [
         'name' => 'nome del simbolo',
         'order' => 'simboli per carta',
         'radius_mm' => 'raggio della carta',
+        'symbol_crop' => 'ritaglio delle immagini dei simboli',
         'symbol_size_max' => 'limite massimo delle dimensioni del simbolo',
         'symbol_size_min' => 'limite minimo delle dimensioni del simbolo',
         'target_symbol' => 'simbolo di destinazione',

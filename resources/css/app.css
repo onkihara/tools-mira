@@ -37,6 +37,21 @@
     transform: translate(-50%, -50%) rotate(var(--symbol-rotation)) scale(var(--preview-image-scale, var(--symbol-scale, 1)));
 }
 
+[data-symbol-crop="circle"] :is(img.dobble-preview-symbol, img.print-card-symbol) {
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+[data-symbol-crop="rounded"] :is(img.dobble-preview-symbol, img.print-card-symbol) {
+    object-fit: cover;
+    border-radius: 12%;
+}
+
+[data-symbol-crop="rounded_more"] :is(img.dobble-preview-symbol, img.print-card-symbol) {
+    object-fit: cover;
+    border-radius: 25%;
+}
+
 .dobble-card-preview[data-manual="true"] .dobble-preview-symbol {
     cursor: grab;
     touch-action: none;

@@ -52,6 +52,82 @@ test('symbol size limits can be configured within the supported range', function
         ->and(session('dobble_project.symbol_size_max'))->toBe(140);
 });
 
+test('symbol cropping is saved for the card preview and printing without changing the layout', function (string $crop) {
+    Storage::fake('local');
+    $this->get(route('dobble.index'));
+    $configuration = [
+        'order' => 2,
+        'card_count' => 2,
+        'radius_mm' => 35,
+        'background_mode' => 'color',
+        'background_color' => '#fffefa',
+    ];
+    $this->post(route('dobble.configuration'), $configuration)->assertRedirect();
+    $page = $this->get(route('dobble.index'));
+    $placements = array_map(fn (array $symbol): array => [
+        'symbol_id' => $symbol['id'],
+        'left' => 25,
+        'top' => 75,
+        'scale' => 1.25,
+    ], $page->viewData('cards')[0]['symbols']);
+    $this->postJson(route('dobble.cards.layout', ['card' => 1]), ['placements' => $placements])->assertOk();
+    $originalLayout = $this->get(route('dobble.index'))->viewData('cards')[0]['symbols'];
+    $symbolIds = $page->viewData('deck')['symbols'];
+
+    $this->post(route('dobble.configuration'), [...$configuration, 'symbol_crop' => $crop])
+        ->assertRedirect()->assertSessionHas('dobble_project.symbol_crop', $crop);
+
+    $preview = $this->get(route('dobble.index'))->assertOk()
+        ->assertSee("data-symbol-crop=\"{$crop}\"", false);
+    expect($preview->viewData('cards')[0]['symbols'])->toEqual($originalLayout);
+
+    foreach ($symbolIds as $symbolId) {
+        $this->post(route('dobble.symbols.upload', ['symbol' => $symbolId]), [
+            'name' => "Symbol {$symbolId}",
+            'image' => UploadedFile::fake()->image("symbol-{$symbolId}.png", 128, 128),
+        ])->assertRedirect();
+    }
+
+    $this->get(route('dobble.print'))->assertOk()
+        ->assertSee("data-symbol-crop=\"{$crop}\"", false);
+})->with(['circle', 'rounded', 'rounded_more']);
+
+test('symbol cropping defaults to original and rejects invalid values', function () {
+    $this->get(route('dobble.index'))->assertOk()
+        ->assertSee('data-symbol-crop="original"', false);
+
+    $this->post(route('dobble.configuration'), [
+        'order' => 3,
+        'card_count' => 13,
+        'radius_mm' => 35,
+        'background_mode' => 'color',
+        'background_color' => '#fffefa',
+        'symbol_crop' => 'invalid',
+    ])->assertRedirect()->assertSessionHasErrors('symbol_crop');
+
+    expect(session('dobble_project.symbol_crop'))->toBe('original');
+});
+
+test('existing projects keep their cropping when the setting is omitted and can restore the original', function () {
+    $this->get(route('dobble.index'));
+    $configuration = [
+        'order' => 3,
+        'card_count' => 13,
+        'radius_mm' => 35,
+        'background_mode' => 'color',
+        'background_color' => '#fffefa',
+    ];
+    $this->post(route('dobble.configuration'), [...$configuration, 'symbol_crop' => 'circle'])
+        ->assertRedirect();
+    $this->post(route('dobble.configuration'), $configuration)
+        ->assertRedirect()->assertSessionHas('dobble_project.symbol_crop', 'circle');
+
+    $this->post(route('dobble.configuration'), [...$configuration, 'symbol_crop' => 'original'])
+        ->assertRedirect()->assertSessionHas('dobble_project.symbol_crop', 'original');
+    $this->get(route('dobble.index'))->assertOk()
+        ->assertSee('data-symbol-crop="original"', false);
+});
+
 test('the minimum symbol size cannot exceed the maximum symbol size', function () {
     $this->get(route('dobble.index'));
 

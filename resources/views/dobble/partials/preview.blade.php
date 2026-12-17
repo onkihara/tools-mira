@@ -29,6 +29,7 @@
                     tabindex="0"
                     aria-label="{{ __('dobble.client.preview.card_aria', ['number' => $card['id']]) }}"
                     data-card-preview
+                    data-symbol-crop="{{ $project['symbol_crop'] ?? 'original' }}"
                     data-randomize-url="{{ route('dobble.cards.randomize', ['card' => $card['id']]) }}"
                     data-layout-url="{{ route('dobble.cards.layout', ['card' => $card['id']]) }}"
                     style="background-color: {{ $cardBackground['color'] }}"

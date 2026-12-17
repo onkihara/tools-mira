@@ -54,6 +54,7 @@ class DobbleProjectController extends Controller
             'radius_mm' => ['required', 'integer', 'min:25', 'max:60'],
             'symbol_size_min' => ['nullable', 'integer', 'min:'.$minimumSymbolScale, 'max:'.$maximumSymbolScale],
             'symbol_size_max' => ['nullable', 'integer', 'min:'.$minimumSymbolScale, 'max:'.$maximumSymbolScale],
+            'symbol_crop' => ['sometimes', 'string', Rule::in(['original', 'circle', 'rounded', 'rounded_more'])],
             'background_mode' => ['required', Rule::in(['color', 'image'])],
             'background_color' => ['required', 'regex:/\A#[0-9A-Fa-f]{6}\z/'],
             'background_image' => [
@@ -74,6 +75,12 @@ class DobbleProjectController extends Controller
         $symbolSizeMax = isset($validated['symbol_size_max'])
             ? (int) $validated['symbol_size_max']
             : ($project['symbol_size_max'] ?? $defaultMaximumSymbolScale);
+        $symbolCrop = $validated['symbol_crop'] ?? $project['symbol_crop'] ?? 'original';
+        $cropOnlyLayoutChange = $symbolCrop !== ($project['symbol_crop'] ?? 'original')
+            && ($project['order'] ?? null) === $order
+            && ($project['card_count'] ?? null) === $cardCount
+            && ($project['symbol_size_min'] ?? $defaultMinimumSymbolScale) === $symbolSizeMin
+            && ($project['symbol_size_max'] ?? $defaultMaximumSymbolScale) === $symbolSizeMax;
 
         if ($cardCount > $maximumCards) {
             return back()
@@ -121,8 +128,11 @@ class DobbleProjectController extends Controller
         $project['radius_mm'] = (int) $validated['radius_mm'];
         $project['symbol_size_min'] = $symbolSizeMin;
         $project['symbol_size_max'] = $symbolSizeMax;
-        $project['layout_seed'] = random_int(0, 2_147_483_647);
-        unset($project['card_layouts']);
+        $project['symbol_crop'] = $symbolCrop;
+        if (! $cropOnlyLayoutChange) {
+            $project['layout_seed'] = random_int(0, 2_147_483_647);
+            unset($project['card_layouts']);
+        }
         $project['card_background'] = [
             'mode' => $validated['background_mode'],
             'color' => $validated['background_color'],
@@ -414,7 +424,7 @@ class DobbleProjectController extends Controller
 
     /**
      * @return array{
-     *     project: array{order: int, card_count: int, radius_mm: int, symbol_size_min: int, symbol_size_max: int, layout_seed: int, card_layouts?: array<int, list<array{symbol_id: int, left: float, top: float, size: float, rotation: int, scale: float}>>, symbols: array<string, array{name: string, path: string, width: int, height: int}>, card_background: array{mode: string, color: string, path: ?string}},
+     *     project: array{order: int, card_count: int, radius_mm: int, symbol_size_min: int, symbol_size_max: int, symbol_crop?: string, layout_seed: int, card_layouts?: array<int, list<array{symbol_id: int, left: float, top: float, size: float, rotation: int, scale: float}>>, symbols: array<string, array{name: string, path: string, width: int, height: int}>, card_background: array{mode: string, color: string, path: ?string}},
      *     cardBackground: array{mode: string, color: string, imageUrl: ?string},
      *     deck: array{cards: list<array{id: int, symbols: list<int>}>, symbols: list<int>, total_cards: int, symbols_per_card: int},
      *     symbols: list<array{id: int, name: string, imageUrl: ?string, qualityWarnings: list<string>}>,
@@ -436,6 +446,7 @@ class DobbleProjectController extends Controller
                 'radius_mm' => 35,
                 'symbol_size_min' => $defaultMinimumSymbolScale,
                 'symbol_size_max' => $defaultMaximumSymbolScale,
+                'symbol_crop' => 'original',
                 'layout_seed' => random_int(0, 2_147_483_647),
                 'symbols' => [],
                 'card_background' => ['mode' => 'color', 'color' => '#fffefa', 'path' => null],

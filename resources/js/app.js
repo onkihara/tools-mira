@@ -25,6 +25,17 @@ if (orderSelect && cardCountInput && orderSummary) {
     updateOrderSummary();
 }
 
+const symbolCropSelect = document.querySelector('[data-symbol-crop-select]');
+if (symbolCropSelect instanceof HTMLSelectElement) {
+    const updateSymbolCrop = () => {
+        document.querySelectorAll('[data-card-preview]').forEach((preview) => {
+            preview.dataset.symbolCrop = symbolCropSelect.value;
+        });
+    };
+    symbolCropSelect.addEventListener('change', updateSymbolCrop);
+    updateSymbolCrop();
+}
+
 const backgroundModeInputs = document.querySelectorAll('[data-background-mode]');
 const backgroundColorField = document.querySelector('[data-background-color-field]');
 const backgroundImageField = document.querySelector('[data-background-image-field]');

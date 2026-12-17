@@ -24,7 +24,7 @@
                 <section class="print-page">
                     <div class="print-card-grid">
                         @foreach ($page as $card)
-                            <article class="print-card" style="background-color: {{ $cardBackground['color'] }}">
+                            <article class="print-card" data-symbol-crop="{{ $project['symbol_crop'] ?? 'original' }}" style="background-color: {{ $cardBackground['color'] }}">
                                 @if ($cardBackground['mode'] === 'image' && $cardBackground['imageUrl'])
                                     <img src="{{ $cardBackground['imageUrl'] }}" alt="" aria-hidden="true" class="print-card-background">
                                 @endif
