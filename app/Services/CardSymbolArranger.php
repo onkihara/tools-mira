@@ -75,11 +75,20 @@ class CardSymbolArranger
         $orderedSymbolIds = $randomizer->shuffleArray($symbolIds);
         $placements = [];
 
+        $symbolCount = count($symbolIds);
+        $circleSymbolCount = $symbolCount >= 6 ? $symbolCount - 1 : $symbolCount;
+
         foreach ($orderedSymbolIds as $slot => $symbolId) {
+            // Skip first symbol if 6+ symbols (will be placed in center)
+            if ($symbolCount >= 6 && $slot === 0) {
+                continue;
+            }
+
             $angleJitter = $randomizer->getInt(-1000, 1000) / 1000 * $profile['angular_jitter'];
             $radiusJitter = $randomizer->getInt(-1000, 1000) / 1000 * $profile['radial_jitter'];
             $scale = $randomizer->getInt($minimumScale, $maximumScale) / 100;
-            $angle = $phase + (2 * M_PI * $slot / count($symbolIds)) + $angleJitter;
+            $circlePosition = $symbolCount >= 6 ? $slot - 1 : $slot;
+            $angle = $phase + (2 * M_PI * $circlePosition / $circleSymbolCount) + $angleJitter;
             $radius = $profile['radius'] + $radiusJitter;
             $x = cos($angle) * $radius;
             $y = sin($angle) * $radius;
@@ -89,6 +98,22 @@ class CardSymbolArranger
                 $symbolId,
                 $x,
                 $y,
+                $profile['size'],
+                $rotation,
+                $scale,
+            );
+        }
+
+        // For 6 or more symbols, place first symbol in the center
+        if ($symbolCount >= 6 && ! empty($orderedSymbolIds)) {
+            $centerSymbolId = $orderedSymbolIds[0];
+            $scale = $randomizer->getInt($minimumScale, $maximumScale) / 100;
+            $rotation = $randomizer->getInt(-180, 180);
+
+            $placements[] = $this->makePlacement(
+                $centerSymbolId,
+                0,
+                0,
                 $profile['size'],
                 $rotation,
                 $scale,
